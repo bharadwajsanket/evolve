@@ -1,0 +1,4 @@
+ops = <>{}-+.,[]j
+mutation = 0.00024
+steps = 8192
+epochs = 3000

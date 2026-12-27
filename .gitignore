@@ -1,0 +1,14 @@
+evolve
+view
+checkpoint.bin
+snapshot.bin
+macro.bin
+status.json
+cmd.txt
+*.tmp
+.DS_Store
+__pycache__/
+afterlife/
+runs/
+results.csv
+species-*.txt

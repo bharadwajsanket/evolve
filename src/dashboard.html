@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E.V.O.L.V.E — Digital Earth Observatory</title>
+<style>
+:root{
+  --bg:#090d0c;--card:#111816;--card2:#16201d;--fg:#e4ede8;--mut:#84998f;--line:#22302a;
+  --hot:#ff5a4f;--ok:#2ee59d;--warn:#f5b841;--cyan:#4dd0e1;--violet:#b388ff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,sans-serif;max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+h1{margin:0;font-size:26px;letter-spacing:.08em}
+h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.sub{color:var(--mut);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--card2);color:var(--fg)}
+.pill.hot{border-color:var(--hot);color:var(--hot)}
+.pill.ok{border-color:var(--ok);color:var(--ok)}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+button{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--mut)}
+button.active{background:var(--ok);color:#04150e;border-color:var(--ok)}
+button.danger.active{background:var(--hot);color:#fff;border-color:var(--hot)}
+.godbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#0b110f;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.grp{display:flex;align-items:center;gap:4px}
+.grp-lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+canvas{width:100%;display:block;border-radius:6px;background:#050706;image-rendering:pixelated;border:1px solid var(--line)}
+canvas.crosshair{cursor:crosshair}
+canvas.grab{cursor:grab}
+canvas.grabbing{cursor:grabbing}
+progress{width:100%;height:10px;accent-color:var(--ok);margin:8px 0}
+.stat-big{font-size:26px;font-weight:800;line-height:1.1;margin:4px 0}
+.stat-big.hot{color:var(--hot)}
+.stat-big.ok{color:var(--ok)}
+.kvs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.kv{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.kv b{display:block;font-size:18px;margin-top:2px}
+.kv span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.eras{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.era{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:6px 4px;text-align:center;font-size:11px;color:var(--mut);font-weight:600}
+.era.reached{border-color:var(--ok);color:var(--ok);background:#0b241a}
+.era.current{border-color:var(--warn);color:var(--warn);background:#241c09}
+.moments{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.moments button{font-size:11px;padding:4px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sp-btn{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;background:var(--card2);border:1px solid var(--line);cursor:pointer}
+.sp-btn.selected{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.tree-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#070a09;min-height:160px}
+.code-box{font-family:var(--mono);font-size:14px;line-height:1.8;background:#070a09;border:1px solid var(--line);border-radius:6px;padding:12px;word-break:break-all}
+.tok{display:inline-block;padding:1px 3px;margin:1px;border-radius:3px;font-weight:700}
+.tok-ptr{color:var(--cyan);background:#0d262b}
+.tok-math{color:var(--warn);background:#2b2109}
+.tok-copy{color:var(--ok);background:#0a291c}
+.tok-loop{color:var(--violet);background:#211433}
+.tok-ext{color:var(--hot);background:#301111}
+.tok-nop{color:#495952}
+.tok.diff{outline:2px solid #fff}
+.tok.mir{border-bottom:2px solid var(--cyan)}
+.tok.vital{box-shadow:inset 0 0 0 2px var(--hot)}
+.tok.weak{box-shadow:inset 0 0 0 2px var(--warn)}
+pre.log{white-space:pre-wrap;word-break:break-all;background:#070a09;border:1px solid var(--line);border-radius:6px;padding:10px;font:12px/1.5 var(--mono);max-height:220px;overflow-y:auto;margin:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:12px}
+.explain{background:var(--card2);border-left:3px solid var(--ok);padding:10px 12px;border-radius:0 6px 6px 0;font-size:13px;color:var(--fg);margin-top:12px}
+.tooltip{font:12px var(--mono);color:var(--mut);min-height:18px;margin-top:6px}
+a{color:var(--ok)}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>E.V.O.L.V.E</h1>
+    <div class="sub">Digital Earth — Clans, Tech Evolution and Emergence</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span id="mode-pill" class="pill">Connecting...</span>
+    <button onclick="toggleStory()">How it works</button>
+  </div>
+</header>
+
+<div id="story-box" class="card" style="margin-bottom:18px;display:none">
+  <h2>How It Works</h2>
+  <p style="margin:0 0 8px">Every cell on land holds a 64-byte program (its own tiny brain). Nobody wrote a single line of replicator code.</p>
+  <p style="margin:0 0 8px">Neighbors collide and execute each other's instructions. Once the first self-replicator emerges, it spreads across continents like early clans — mutating, discovering loops or jumps, fighting over territory, and sometimes getting hijacked by parasites.</p>
+  <p class="sub" style="margin:0">Controls: Use <b>Death</b> to clear a spot on land, <b>Spawn</b> to drop the selected clan onto a continent, and <b>Speed</b> / <b>Mutation</b> to manage the pace of evolution.</p>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2>Live World</h2>
+      <div class="tabs">
+        <button id="btn-macro" class="active" onclick="setView('macro')">World Map (512x256)</button>
+        <button id="btn-micro" onclick="setView('micro')">Micro DNA (32x32x64B)</button>
+        <button onclick="zoomBy(1.5)" title="Zoom in">Zoom +</button>
+        <button onclick="zoomBy(1/1.5)" title="Zoom out">Zoom -</button>
+        <button id="btn-reset-zoom" onclick="resetZoom()">Reset (1x)</button>
+        <button id="btn-rec" onclick="toggleRecord()">Record</button>
+      </div>
+    </div>
+
+    <div class="godbar">
+      <div class="grp">
+        <span class="grp-lbl">Tool</span>
+        <button id="tool-inspect" class="active" onclick="setTool('inspect')">Inspect</button>
+        <button id="tool-kill" class="danger" onclick="setTool('kill')">Death</button>
+        <button id="tool-spawn" onclick="setTool('spawn')">Spawn</button>
+      </div>
+      <div class="grp">
+        <span class="grp-lbl">Time</span>
+        <button id="btn-pause" onclick="togglePause()">Pause</button>
+        <button id="spd-100" onclick="setSpeed(100)">Slow</button>
+        <button id="spd-25" class="active" onclick="setSpeed(25)">Normal</button>
+        <button id="spd-5" onclick="setSpeed(5)">Fast</button>
+        <button id="spd-0" onclick="setSpeed(0)">Max</button>
+      </div>
+      <div class="grp">
+        <span class="grp-lbl">Radiation</span>
+        <button id="mut-low" onclick="setMut(0.00005)">Low</button>
+        <button id="mut-def" class="active" onclick="setMut(0.00024)">Default</button>
+        <button id="mut-high" onclick="setMut(0.001)">High</button>
+      </div>
+      <div class="grp">
+        <span class="grp-lbl">Terrain</span>
+        <button id="btn-bridge" onclick="toggleBridge()">Land Bridges</button>
+      </div>
+    </div>
+
+    <canvas id="c" width="512" height="256"></canvas>
+    <div id="view-caption" class="sub" style="margin-top:6px"></div>
+    <div id="moments-bar" class="moments"></div>
+  </div>
+
+  <div class="card">
+    <h2>World Status</h2>
+    <div id="state" class="stat-big">Connecting...</div>
+    <div id="what" class="sub"></div>
+    <progress id="p" max="3000" value="0"></progress>
+    <div class="kvs">
+      <div class="kv"><span>Round</span><b id="kv-epoch">0</b></div>
+      <div class="kv"><span>Land Alive</span><b id="kv-alive">0%</b></div>
+      <div class="kv"><span>Top Clan</span><b id="kv-ruler">--</b></div>
+    </div>
+    <div class="eras">
+      <div id="era-1" class="era">1. Stone Age</div>
+      <div id="era-2" class="era">2. Bronze Age</div>
+      <div id="era-3" class="era">3. Industrial</div>
+      <div id="era-4" class="era">4. AI Age</div>
+    </div>
+    <div class="explain" id="plain-status">Waiting for simulation data...</div>
+  </div>
+</div>
+
+<div id="al" style="display:none">
+  <div class="grid">
+    <div class="card">
+      <h2>Clans: Who Rules the Land</h2>
+      <canvas id="g" width="600" height="230" style="background:#070a09"></canvas>
+      <div id="g-tip" class="tooltip">Hover over the chart to inspect exact population counts. Click a clan below to inspect its brain.</div>
+      <div id="sp-legend" class="legend"></div>
+    </div>
+    <div class="card">
+      <h2>Clan Family Tree</h2>
+      <div class="tree-wrap"><svg id="tree" width="500" height="230"></svg></div>
+      <div class="sub" style="margin-top:6px">Click any clan to inspect its 64-byte brain, tech tier, and mutations vs. its parent.</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <h2 style="margin:0">Brain and Tech Inspector</h2>
+        <button id="btn-dissect" onclick="dissectSelected()">Dissect Vital Bytes</button>
+      </div>
+      <div id="insp-meta" class="sub" style="margin-bottom:8px">Select a clan to inspect its brain.</div>
+      <div id="insp-code" class="code-box">--</div>
+      <div id="insp-notes" class="sub" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Conquests, Extinctions and Parasites</h2>
+      <div id="hijack-box" style="margin-bottom:10px"></div>
+      <pre id="ev" class="log">No events yet.</pre>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Scoreboard: Which Rules Create Life?</h2>
+    <table><thead><tr><th>World rules</th><th>Came alive</th><th>Out of</th></tr></thead><tbody id="sb"></tbody></table>
+    <p id="verdict" class="sub"></p>
+    <p style="margin-bottom:0"><a href="results.csv" download>Download results.csv</a></p>
+  </div>
+  <div class="card">
+    <h2>First Emergent Replicators</h2>
+    <div id="sp" class="sub">Waiting for first self-replicator...</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const NAMES={'<>{}-+.,[]':'Basic','<>{}.,[]':'No maths','<>{}-+.,[]x':'Can swap','<>{}-+.,[]^':'Can mix','<>{}-+.,[]j':'Can jump','<>{}-+.,[]x^sj':'Full Tech'};
+const $=id=>document.getElementById(id), name=o=>NAMES[o]||o;
+const get=async(u,as)=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;return r[as]()};
+
+let viewMode='macro', pinnedMoment=null, selectedSp=null, activeTool='inspect', isPaused=false, bridgeOn=false;
+let chartData={rows:[],series:{},lo:0,hi:1,top:25}, familyData={}, rulerId=0, activeOps='<>{}-+.,[]';
+let zoom=1, panX=0, panY=0, panStart=null, vitalMap=null, recorder=null, recChunks=[];
+const off=document.createElement('canvas'); off.width=512; off.height=256;
+
+function clampPan(){
+  const vw=512/zoom, vh=256/zoom;
+  panX=Math.max(0,Math.min(512-vw,panX));
+  panY=Math.max(0,Math.min(256-vh,panY));
+  $('btn-reset-zoom').textContent=zoom>1.01?`Reset (${zoom.toFixed(1)}x)`:'Reset (1x)';
+}
+function zoomBy(factor, cx=256, cy=128){
+  if(viewMode!=='macro')return;
+  const oldZ=zoom;
+  zoom=Math.max(1,Math.min(16,zoom*factor));
+  if(zoom<=1.01){zoom=1;panX=0;panY=0;}
+  else{
+    const wx=panX+cx/oldZ, wy=panY+cy/oldZ;
+    panX=wx-cx/zoom; panY=wy-cy/zoom;
+  }
+  clampPan();
+  updateCursor();
+  renderMacroViewport();
+}
+function resetZoom(){zoom=1;panX=0;panY=0;clampPan();updateCursor();renderMacroViewport();}
+function renderMacroViewport(){
+  if(viewMode!=='macro')return;
+  const c=$('c'), x=c.getContext('2d');
+  x.imageSmoothingEnabled=false;
+  x.clearRect(0,0,512,256);
+  const vw=512/zoom, vh=256/zoom;
+  x.drawImage(off,panX,panY,vw,vh,0,0,512,256);
+}
+
+function sendCmd(cmd){fetch('/cmd',{method:'POST',body:cmd}).catch(()=>{});}
+function toggleStory(){const b=$('story-box');b.style.display=b.style.display==='none'?'block':'none';}
+function setTool(t){
+  activeTool=t;
+  $('tool-inspect').classList.toggle('active',t==='inspect');
+  $('tool-kill').classList.toggle('active',t==='kill');
+  $('tool-spawn').classList.toggle('active',t==='spawn');
+  updateCursor();
+}
+function updateCursor(){
+  const c=$('c');
+  c.classList.toggle('crosshair',activeTool!=='inspect');
+  c.classList.toggle('grab',activeTool==='inspect'&&viewMode==='macro'&&zoom>1);
+}
+function togglePause(){
+  isPaused=!isPaused;
+  sendCmd(isPaused?'PAUSE':'RESUME');
+  $('btn-pause').textContent=isPaused?'Resume':'Pause';
+  $('btn-pause').classList.toggle('active',isPaused);
+}
+function setSpeed(ms){
+  sendCmd(`SPEED ${ms}`);
+  for(const s of [100,25,5,0])$('spd-'+s).classList.toggle('active',s===ms);
+}
+function toggleBridge(){
+  bridgeOn=!bridgeOn;
+  sendCmd(bridgeOn?'BRIDGE 1':'BRIDGE 0');
+  $('btn-bridge').classList.toggle('active',bridgeOn);
+}
+function toggleRecord(){
+  const btn=$('btn-rec');
+  if(recorder&&recorder.state==='recording'){recorder.stop();btn.textContent='Record';btn.classList.remove('active');return;}
+  try{
+    const stream=$('c').captureStream(12);
+    recChunks=[];
+    recorder=new MediaRecorder(stream,{mimeType:'video/webm'});
+    recorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data);};
+    recorder.onstop=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob(recChunks,{type:'video/webm'}));
+      a.download='evolve-timelapse.webm';
+      a.click();
+    };
+    recorder.start(500);
+    btn.textContent='Stop Video'; btn.classList.add('active');
+  }catch(e){alert('Timelapse recording not supported in this browser.');}
+}
+function setMut(m){
+  sendCmd(`MUT ${m}`);
+  $('mut-low').classList.toggle('active',m===0.00005);
+  $('mut-def').classList.toggle('active',m===0.00024);
+  $('mut-high').classList.toggle('active',m===0.001);
+}
+
+let dragging=false;
+function canvasToWorld(e){
+  const rect=$('c').getBoundingClientRect();
+  const u=(e.clientX-rect.left)/rect.width, v=(e.clientY-rect.top)/rect.height;
+  const x=Math.max(0,Math.min(511,Math.floor(panX+u*(512/zoom))));
+  const y=Math.max(0,Math.min(255,Math.floor(panY+v*(256/zoom))));
+  return [x,y];
+}
+function handleCanvasAction(e){
+  if(activeTool==='inspect'||viewMode!=='macro')return;
+  const [x,y]=canvasToWorld(e);
+  if(activeTool==='kill')sendCmd(`KILL ${x} ${y} ${Math.max(3,Math.round(12/zoom))}`);
+  else if(activeTool==='spawn')sendCmd(`SPAWN ${x} ${y} ${selectedSp||rulerId||0}`);
+}
+$('c').addEventListener('contextmenu',e=>{if(viewMode==='macro')e.preventDefault();});
+$('c').addEventListener('mousedown',e=>{
+  dragging=true;
+  const wantPan=(e.button===1||e.button===2)||(activeTool==='inspect'&&viewMode==='macro'&&zoom>1);
+  if(wantPan&&viewMode==='macro'&&zoom>1){
+    const rect=$('c').getBoundingClientRect();
+    panStart={x:e.clientX,y:e.clientY,px:panX,py:panY,rw:rect.width,rh:rect.height};
+    $('c').classList.add('grabbing');
+  }else if(e.button===0)handleCanvasAction(e);
+});
+$('c').addEventListener('mousemove',e=>{
+  if(!dragging)return;
+  if(panStart){
+    const dx=(e.clientX-panStart.x)/panStart.rw*(512/zoom);
+    const dy=(e.clientY-panStart.y)/panStart.rh*(256/zoom);
+    panX=panStart.px-dx; panY=panStart.py-dy;
+    clampPan(); renderMacroViewport();
+  }else if(activeTool==='kill')handleCanvasAction(e);
+});
+window.addEventListener('mouseup',()=>{dragging=false;panStart=null;$('c').classList.remove('grabbing');});
+$('c').addEventListener('wheel',e=>{
+  if(viewMode!=='macro')return;
+  e.preventDefault();
+  const rect=$('c').getBoundingClientRect();
+  const cx=(e.clientX-rect.left)/rect.width*512, cy=(e.clientY-rect.top)/rect.height*256;
+  zoomBy(e.deltaY<0?1.25:0.8,cx,cy);
+},{passive:false});
+
+function setView(m){
+  viewMode=m; pinnedMoment=null;
+  $('btn-macro').classList.toggle('active',m==='macro');
+  $('btn-micro').classList.toggle('active',m==='micro');
+  const c=$('c');
+  if(m==='macro'){c.width=512;c.height=256;}else{c.width=256;c.height=256;}
+  drawWorld();
+}
+function pinMoment(ep){
+  pinnedMoment=ep;
+  if(ep!==null){viewMode='macro';$('btn-macro').classList.add('active');$('btn-micro').classList.remove('active');$('c').width=512;$('c').height=256;}
+  drawWorld();
+  renderMoments();
+}
+
+function spColor(id){return 'hsl('+(id*137.5)%360+' 78% 58%)';}
+const ERA_NAMES=['Pre-Life','Stone Age','Bronze Age','Industrial Age','AI Age'];
+function techTier(bytes, era){
+  if(era>=1&&era<=4)return [ERA_NAMES[era], era>=4?'ok':era>=2?'warn':''];
+  const s=bytes.map(b=>String.fromCharCode(b)).join('');
+  if(/[x^sj]/.test(s))return ['AI Age','ok'];
+  if(/[\[\]]/.test(s))return ['Bronze Age','warn'];
+  return ['Stone Age',''];
+}
+
+async function drawWorld(){
+  const c=$('c'), x=c.getContext('2d');
+  if(viewMode==='macro'){
+    const url=pinnedMoment!==null?`moment-${pinnedMoment}.bin`:'macro.bin';
+    try{
+      const d=new Uint8Array(await get(url,'arrayBuffer'));
+      if(d.length>=512*256){
+        const ox=off.getContext('2d'), im=ox.createImageData(512,256);
+        for(let i=0;i<512*256;i++){
+          const v=d[i], q=i*4;
+          if(v===0){im.data[q]=8;im.data[q+1]=24;im.data[q+2]=38;im.data[q+3]=255;}
+          else if(v===1){im.data[q]=20;im.data[q+1]=27;im.data[q+2]=22;im.data[q+3]=255;}
+          else{
+            const h=(v*137.5)%360, s=0.82, l=0.55;
+            const a=s*Math.min(l,1-l);
+            const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};
+            im.data[q]=f(0);im.data[q+1]=f(8);im.data[q+2]=f(4);im.data[q+3]=255;
+          }
+        }
+        ox.putImageData(im,0,0);
+        renderMacroViewport();
+        $('view-caption').textContent=pinnedMoment!==null
+          ? `Historical snapshot at Round ${pinnedMoment}. Click "Live" to return.`
+          : 'Blue = Ocean | Dark Green = Empty Land | Colored pixels = Living Clans. Scroll to zoom, drag in Inspect mode to pan.';
+        return;
+      }
+    }catch(e){}
+  }
+  try{
+    const d=new Uint8Array(await get('snapshot.bin','arrayBuffer'));
+    if(d.length>=65536){
+      if(c.width!==256){c.width=256;c.height=256;}
+      const im=x.createImageData(256,256);
+      for(let k=0;k<1024;k++)for(let i=0;i<64;i++){
+        const q=(((k>>5)*8+(i>>3))*256+(k%32)*8+i%8)*4,v=d[k*64+i];
+        im.data[q]=(v*7)%256;im.data[q+1]=(v*13)%256;im.data[q+2]=(v*29)%256;im.data[q+3]=255;
+      }
+      x.putImageData(im,0,0);
+      $('view-caption').textContent='Zoomed-in 32x32 patch (each 8x8 square is one 64-byte organism).';
+    }
+  }catch(e){}
+}
+
+let momentsList=[];
+async function renderMoments(){
+  try{
+    const txt=(await get('moments.csv','text')).trim();
+    momentsList=txt?txt.split('\n').map(l=>{const i=l.indexOf(',');return [Number(l.slice(0,i)),l.slice(i+1)];}):[];
+    const bar=$('moments-bar');
+    if(!momentsList.length){bar.innerHTML='';return;}
+    const btns=[`<button class="${pinnedMoment===null?'active':''}" onclick="pinMoment(null)">Live</button>`];
+    for(const [ep,lbl] of momentsList){
+      btns.push(`<button class="${pinnedMoment===ep?'active':''}" onclick="pinMoment(${ep})" title="${lbl}">R${ep}: ${lbl}</button>`);
+    }
+    bar.innerHTML=btns.join('');
+  }catch(e){}
+}
+
+async function live(){
+  try{
+    const s=await get('status.json','json'), stale=Date.now()/1000-s.time>60;
+    rulerId=s.ruler||0;
+    if(s.ops)activeOps=s.ops;
+    if(typeof s.bridge==='number'){bridgeOn=!!s.bridge;$('btn-bridge').classList.toggle('active',bridgeOn);}
+    if(typeof s.paused==='number'){
+      isPaused=!!s.paused;
+      $('btn-pause').textContent=isPaused?'Resume':'Pause';
+      $('btn-pause').classList.toggle('active',isPaused);
+    }
+    if(typeof s.delay==='number'){
+      for(const ms of [100,25,5,0])$('spd-'+ms).classList.toggle('active',s.delay===ms);
+    }
+    const maxEra=s.era||0;
+    for(let e=1;e<=4;e++){
+      const el=$('era-'+e);
+      el.className='era'+(e===maxEra?' current':e<maxEra?' reached':'');
+    }
+    const isFinished=s.epoch>=s.max;
+    $('state').textContent=isFinished?'Experiment Complete':isPaused?'Paused':stale?'Paused':s.alive>=.05?'LIFE!':'Just junk so far';
+    $('state').className='stat-big '+(s.alive>=.05?'ok':'hot');
+    $('what').textContent=`World ${s.seed} | ${name(s.ops)} | ${s.earth?'Earth Map | ':''}${s.spatial?'2D Spatial':'Well-mixed'}`;
+    $('p').max=s.max; $('p').value=s.epoch;
+    $('kv-epoch').textContent=`${s.epoch} / ${s.max}`;
+    $('kv-alive').textContent=`${Math.round(s.alive*100)}%`;
+    $('kv-ruler').textContent=rulerId?`Clan ${rulerId}`:'None';
+    $('mode-pill').textContent=isFinished?'Finished':isPaused?'Paused':stale?'Paused':'Live';
+    $('mode-pill').className='pill '+(s.alive>=.05?'ok':'hot');
+    $('plain-status').textContent=s.alive>=.05
+      ? `Life is active: ${Math.round(s.alive*100)}% of sampled land cells can self-replicate across generations.`
+      : `Random noise is colliding and mutating, waiting for the first self-replicator.`;
+    if(pinnedMoment===null) await drawWorld();
+  }catch(e){
+    $('state').textContent='Not running';
+    $('mode-pill').textContent='Offline';
+  }
+  setTimeout(live,500);
+}
+
+async function history(){
+  const t={};
+  try{
+    for(const l of (await get('results.csv','text')).split('\n')){
+      const m=l.match(/^"(.*)",[^,]*,\d+,\d+,(-?\d+),/);
+      if(!m)continue;
+      const v=t[m[1]]||(t[m[1]]=[0,0]);v[1]++;if(+m[2]>=0)v[0]++;
+    }
+  }catch(e){}
+  const rows=Object.entries(t).sort((a,b)=>b[1][0]/b[1][1]-a[1][0]/a[1][1]).map(([o,v])=>{
+    const r=document.createElement('tr');
+    for(const c of [name(o),v[0],v[1]]){const d=document.createElement('td');d.textContent=c;r.appendChild(d)}
+    return r;
+  });
+  $('sb').replaceChildren(...rows);
+  const n=Object.values(t).map(v=>v[1]);
+  $('verdict').textContent=!n.length?'Updates once a world finishes its run.':Math.min(...n)<20?'Sample size < 20 per rule set.':'Sample size >= 20 per rule set.';
+  try{
+    const files=[...(await get('./','text')).matchAll(/href="(species-[^"]+\.txt)"/g)].map(m=>m[1]);
+    if(files.length){
+      const out=[];
+      for(const f of files){const p=document.createElement('pre');p.className='log';p.textContent=f+'\n'+await get(f,'text');out.push(p);}
+      $('sp').replaceChildren(...out);
+    }
+  }catch(e){}
+  setTimeout(history,4000);
+}
+
+function drawChart(){
+  const {series,lo,hi,top}=chartData;
+  const c=$('g'), x=c.getContext('2d'), W=c.width, H=c.height;
+  x.clearRect(0,0,W,H);
+  const padL=36, padR=12, padT=12, padB=24, pw=W-padL-padR, ph=H-padT-padB;
+  x.strokeStyle='#1d2924'; x.lineWidth=1; x.fillStyle='#84998f'; x.font='11px system-ui';
+  for(let i=0;i<=4;i++){
+    const py=padT+ph*(1-i/4), val=Math.round(top*i/4);
+    x.beginPath(); x.moveTo(padL,py); x.lineTo(W-padR,py); x.stroke();
+    x.fillText(val,4,py+4);
+  }
+  x.fillText('R'+lo,padL,H-6);
+  x.fillText('R'+hi,W-padR-40,H-6);
+  for(const k in series){
+    const pts=series[k];
+    x.strokeStyle=spColor(Number(k));
+    x.lineWidth=(Number(k)===selectedSp)?3.2:1.8;
+    x.globalAlpha=(!selectedSp||Number(k)===selectedSp)?1:0.45;
+    x.beginPath();
+    pts.forEach(([e,n],i)=>{
+      const px=padL+(e-lo)/Math.max(1,hi-lo)*pw;
+      const py=padT+ph*(1-n/top);
+      i?x.lineTo(px,py):x.moveTo(px,py);
+    });
+    x.stroke();
+  }
+  x.globalAlpha=1;
+}
+
+$('g').addEventListener('mousemove',e=>{
+  const {series,lo,hi}=chartData;
+  if(!Object.keys(series).length)return;
+  const rect=$('g').getBoundingClientRect();
+  const mx=(e.clientX-rect.left)/rect.width*$('g').width;
+  const ep=Math.round(lo+(mx-36)/Math.max(1,$('g').width-48)*(hi-lo));
+  let bestEp=ep, hits=[];
+  for(const k in series){
+    let closest=null, dist=1e9;
+    for(const [re,rn] of series[k]){const d=Math.abs(re-ep);if(d<dist){dist=d;closest=[re,rn];}}
+    if(closest && closest[1]>0 && dist<=Math.max(100,(hi-lo)/25)){bestEp=closest[0];hits.push(`C${k}:${closest[1]}`);}
+  }
+  $('g-tip').textContent=hits.length?`Round ~${bestEp}: ${hits.join(' | ')}`:'Hover over the chart to inspect exact population counts.';
+});
+
+function renderTree(){
+  const svg=$('tree'), entries=Object.values(familyData).sort((a,b)=>a.id-b.id);
+  if(!entries.length){svg.innerHTML='';return;}
+  const children={}; for(const e of entries)children[e.id]=[];
+  const roots=[];
+  for(const e of entries){
+    if(e.parent && familyData[e.parent])children[e.parent].push(e);
+    else roots.push(e);
+  }
+  const pos={}; let row=0;
+  function layout(node,depth){
+    const ch=children[node.id];
+    if(!ch.length){pos[node.id]={x:30+depth*74,y:24+row*30};row++;}
+    else{
+      for(const c of ch)layout(c,depth+1);
+      const ys=ch.map(c=>pos[c.id].y);
+      pos[node.id]={x:30+depth*74,y:(Math.min(...ys)+Math.max(...ys))/2};
+    }
+  }
+  for(const r of roots)layout(r,0);
+  const maxW=Math.max(500,...Object.values(pos).map(p=>p.x+110));
+  const maxH=Math.max(220,row*30+30);
+  svg.setAttribute('width',maxW); svg.setAttribute('height',maxH);
+  let out='';
+  for(const e of entries){
+    if(e.parent && pos[e.parent]){
+      const p=pos[e.parent], c=pos[e.id];
+      out+=`<path d="M${p.x},${p.y} C${(p.x+c.x)/2},${p.y} ${(p.x+c.x)/2},${c.y} ${c.x},${c.y}" fill="none" stroke="#31453c" stroke-width="1.5"/>`;
+    }
+  }
+  for(const e of entries){
+    const p=pos[e.id], col=spColor(e.id), sel=e.id===selectedSp;
+    const lbl=e.id===rulerId?`C${e.id} [Top]`:`C${e.id}`;
+    out+=`<g style="cursor:pointer" onclick="selectSpecies(${e.id})">
+      <circle cx="${p.x}" cy="${p.y}" r="${sel?9:6.5}" fill="${col}" stroke="${sel?'#fff':'#090d0c'}" stroke-width="2"/>
+      <text x="${p.x+12}" y="${p.y+4}" fill="${sel?'#fff':'#cbd8d1'}" font-size="11" font-family="system-ui">${lbl} (R${e.round})</text>
+    </g>`;
+  }
+  svg.innerHTML=out;
+}
+
+function selectSpecies(id, keepVital){
+  if(!keepVital)vitalMap=null;
+  selectedSp=id;
+  drawChart(); renderTree(); renderLegend();
+  const sp=familyData[id];
+  if(!sp)return;
+  const par=sp.parent && familyData[sp.parent]?familyData[sp.parent]:null;
+  const [tLbl, tCls]=techTier(sp.bytes, sp.era);
+  $('insp-meta').innerHTML=`<b>Clan ${sp.id}</b> <span class="pill ${tCls}">${tLbl}</span> ${sp.id===rulerId?'<span class="pill ok">Top Clan</span>':''} | Born Round ${sp.round} | ${par?`Evolved from <b>Clan ${par.id}</b>`:'Spontaneous origin'}`;
+  const ops='<>{}-+.,[]x^sjkm';
+  let mir=0, diffs=0;
+  const html=sp.bytes.map((b,i)=>{
+    const ch=String.fromCharCode(b);
+    const isOp=ops.includes(ch);
+    const cls=!isOp?'tok-nop':'<> {}'.includes(ch)?'tok-ptr':'-+'.includes(ch)?'tok-math':'.,'.includes(ch)?'tok-copy':'[]'.includes(ch)?'tok-loop':'tok-ext';
+    const isMir=sp.bytes[63-i]===b; if(isMir)mir++;
+    const isDiff=par && par.bytes[i]!==b; if(isDiff)diffs++;
+    const vCls=vitalMap?(vitalMap[i]===2?' vital':vitalMap[i]===1?' weak':''):'';
+    return `<span class="tok ${cls}${isDiff?' diff':''}${isMir?' mir':''}${vCls}" title="byte ${i}: 0x${b.toString(16).padStart(2,'0')}">${isOp?ch:'.'}</span>`;
+  }).join('');
+  $('insp-code').innerHTML=html;
+  let noteTxt=`Mirror symmetry: ${mir}/64 bytes (cyan underline).`+(par?` Mutations from C${par.id}: ${diffs}/64 bytes (white outline).`:'');
+  if(vitalMap){
+    const fat=vitalMap.filter(v=>v===2).length, wk=vitalMap.filter(v=>v===1).length;
+    noteTxt+=` Dissection: ${fat} fatal (red box), ${wk} weakened (amber box), ${64-fat-wk} neutral.`;
+  }
+  $('insp-notes').textContent=noteTxt;
+}
+function vmRun(t, allowed){
+  let ip=0, a=0, b=0;
+  for(let n=0;n<8192&&ip>=0&&ip<128;n++,ip++){
+    const ch=String.fromCharCode(t[ip]);
+    if(!allowed.includes(ch))continue;
+    if(ch==='<')a=(a-1)&127;
+    else if(ch==='>')a=(a+1)&127;
+    else if(ch==='{')b=(b-1)&127;
+    else if(ch==='}')b=(b+1)&127;
+    else if(ch==='-')t[a]=(t[a]-1)&255;
+    else if(ch==='+')t[a]=(t[a]+1)&255;
+    else if(ch==='.')t[b]=t[a];
+    else if(ch===',')t[a]=t[b];
+    else if(ch==='x'){const v=t[a];t[a]=t[b];t[b]=v;}
+    else if(ch==='^')t[b]^=t[a];
+    else if(ch==='s'){const v=a;a=b;b=v;}
+    else if(ch==='j')a=t[a]&127;
+    else if(ch==='['&&!t[a]){let d=1;while(d&&++ip<128)d+=(t[ip]===91)-(t[ip]===93);if(d)return;}
+    else if(ch===']'&&t[a]){let d=1;while(d&&--ip>=0)d+=(t[ip]===93)-(t[ip]===91);if(d)return;}
+  }
+}
+function vmMatch(p,c){
+  let best=0;
+  for(let r=0;r<64;r++){
+    let f=0,v=0;
+    for(let i=0;i<64;i++){if(c[i]===p[(i+r)%64])f++;if(c[i]===p[(r-i+64)%64])v++;}
+    if(f>best)best=f;if(v>best)best=v;
+  }
+  return best;
+}
+function vmFertility(g, allowed){
+  if(new Set(g).size<12)return 0;
+  let s=99, ok=0;
+  const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s&255;};
+  for(let k=0;k<12;k++){
+    const t=new Uint8Array(128), u=new Uint8Array(128);
+    t.set(g,0);for(let i=0;i<64;i++)t[64+i]=rnd();
+    vmRun(t,allowed);
+    u.set(t.subarray(64),0);for(let i=0;i<64;i++)u[64+i]=rnd();
+    vmRun(u,allowed);
+    if(vmMatch(g,u.subarray(64))>=48)ok++;
+  }
+  return ok/12;
+}
+function dissectSelected(){
+  if(!selectedSp||!familyData[selectedSp])return;
+  const g=familyData[selectedSp].bytes, base=vmFertility(g,activeOps);
+  const res=new Array(64).fill(0);
+  for(let i=0;i<64;i++){
+    const mut=g.slice(); mut[i]=0;
+    const f=vmFertility(mut,activeOps);
+    if(base>0&&f===0)res[i]=2;
+    else if(base>0&&f<base*0.7)res[i]=1;
+  }
+  vitalMap=res;
+  selectSpecies(selectedSp,true);
+}
+
+function renderLegend(){
+  const ks=Object.keys(chartData.series).map(Number).sort((a,b)=>a-b);
+  $('sp-legend').innerHTML=ks.map(k=>`<span class="sp-btn ${k===selectedSp?'selected':''}" onclick="selectSpecies(${k})"><span class="dot" style="background:${spColor(k)}"></span>C${k}${k===rulerId?' [Top]':''}</span>`).join('');
+}
+
+async function after(){
+  try{
+    const rows=(await get('life.csv','text')).trim().split('\n').filter(Boolean).map(l=>l.split(',').map(Number));
+    if(rows.length){
+      const w=rows[rows.length-1][0], m={}; let lo=1e9, hi=0;
+      for(const [s,e,k,n] of rows){if(s!==w)continue;(m[k]||(m[k]=[])).push([e,n]);lo=Math.min(lo,e);hi=Math.max(hi,e);}
+      const top=Math.max(25,...Object.values(m).flat().map(p=>p[1]));
+      chartData={rows,series:m,lo,hi,top};
+      $('al').style.display='block';
+      drawChart(); renderLegend();
+    }
+  }catch(e){}
+  try{
+    const txt=(await get('family.txt','text')).trim();
+    if(txt){
+      const fd={};
+      for(const line of txt.split('\n')){
+        const m=line.match(/world \d+ species (\d+) parent (\d+) round (\d+)(?: era (\d+))? genome (.+)$/);
+        if(!m)continue;
+        const id=+m[1], parent=+m[2], round=+m[3], era=m[4]?+m[4]:0, bytes=m[5].trim().split(/\s+/).map(h=>parseInt(h,16));
+        fd[id]={id,parent,round,era,bytes};
+      }
+      familyData=fd;
+      if(!selectedSp && Object.keys(fd).length)selectSpecies(rulerId&&fd[rulerId]?rulerId:Object.values(fd)[0].id);
+      else{renderTree(); if(selectedSp)selectSpecies(selectedSp);}
+    }
+  }catch(e){}
+  try{
+    const htxt=(await get('hijackers.txt','text')).trim();
+    if(htxt){
+      const lines=htxt.split('\n').filter(Boolean).slice(-3);
+      $('hijack-box').innerHTML=lines.map(l=>{
+        const m=l.match(/round (\d+) host (\d+) alone (\S+) host_copy (\S+) junk (\S+) genome (.+)$/);
+        if(!m)return '';
+        const code=m[6].trim().split(/\s+/).map(h=>{const c=String.fromCharCode(parseInt(h,16));return '<>{}-+.,[]x^sjkm'.includes(c)?c:'.'}).join('');
+        return `<div class="explain" style="border-color:var(--hot);margin:0 0 8px"><b>Confirmed Parasite (Round ${m[1]})</b> using <b>Clan ${m[2]}</b><br>Alone: <code>${m[3]}</code> | With Host: <code>${m[4]}</code> | Host w/ junk: <code>${m[5]}</code><br><code style="font-size:11px;word-break:break-all">${code}</code></div>`;
+      }).join('');
+    }
+  }catch(e){}
+  try{
+    $('ev').textContent=(await get('events.log','text')).trim().split('\n').slice(-30).reverse().join('\n');
+  }catch(e){}
+  renderMoments();
+  setTimeout(after,2000);
+}
+
+live(); history(); after();
+</script>
+</body>
+</html>
